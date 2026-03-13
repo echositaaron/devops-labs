@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Task Manager</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #f0f2f5; min-height: 100vh; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        header { text-align: center; padding: 30px; background: linear-gradient(135deg, #232f3e, #ff9900); color: white; border-radius: 10px; margin-bottom: 20px; }
+        .card { background: white; border-radius: 10px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .task { display: flex; justify-content: space-between; align-items: center; padding: 15px; border-left: 4px solid #ff9900; margin: 10px 0; background: #f9f9f9; }
+        .task.completed { opacity: 0.6; text-decoration: line-through; }
+        button { padding: 10px 20px; background: #ff9900; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #e68a00; }
+        input { padding: 10px; border: 1px solid #ddd; border-radius: 5px; margin-right: 10px; }
+        .build-info { font-size: 12px; opacity: 0.8; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>DevOps Task Manager</h1>
+            <p>Deployed via AWS CodePipeline</p>
+            <div class="build-info">Build: __BUILD_ID__</div>
+        </header>
+        <div class="card">
+            <h2>Tasks</h2>
+            <div id="tasks"></div>
+        </div>
+        <div class="card">
+            <h2>Add Task</h2>
+            <input type="text" id="taskTitle" placeholder="Task title">
+            <button onclick="addTask()">Add</button>
+        </div>
+    </div>
+    <script>
+        const API_URL = '/api/tasks';
+        
+        async function loadTasks() {
+            try {
+                const res = await fetch(API_URL);
+                const tasks = await res.json();
+                document.getElementById('tasks').innerHTML = tasks.map(t => 
+                    '<div class="task ' + (t.completed ? 'completed' : '') + '">' +
+                    '<span>' + t.title + ' - ' + t.priority + '</span>' +
+                    '<button onclick="deleteTask(' + t.id + ')">Delete</button>' +
+                    '</div>'
+                ).join('');
+            } catch (e) {
+                document.getElementById('tasks').innerHTML = '<p>Loading tasks...</p>';
+            }
+        }
+        
+        async function addTask() {
+            const title = document.getElementById('taskTitle').value;
+            if (!title) return;
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, description: '', completed: false, priority: 'MEDIUM' })
+            });
+            document.getElementById('taskTitle').value = '';
+            loadTasks();
+        }
+        
+        async function deleteTask(id) {
+            await fetch(API_URL + '/' + id, { method: 'DELETE' });
+            loadTasks();
+        }
+        
+        loadTasks();
+    </script>
+</body>
+</html>

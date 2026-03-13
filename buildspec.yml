@@ -1,0 +1,38 @@
+version: 0.2
+
+env:
+  variables:
+    JAVA_HOME: "/usr/lib/jvm/java-17-amazon-corretto"
+
+phases:
+  install:
+    runtime-versions:
+      java: corretto17
+    commands:
+      - echo "Installing dependencies..."
+
+  pre_build:
+    commands:
+      - echo "Running tests..."
+      - cd backend && mvn test && cd ..
+
+  build:
+    commands:
+      - echo "Building backend..."
+      - cd backend && mvn package -DskipTests && cd ..
+      - echo "Preparing deployment package..."
+      - mkdir -p dist
+      - cp backend/target/*.jar dist/
+      - cp frontend/src/index.html dist/
+      - sed -i "s/__BUILD_ID__/$CODEBUILD_BUILD_ID/g" dist/index.html
+      - cp appspec.yml dist/
+      - cp -r scripts dist/
+
+  post_build:
+    commands:
+      - echo "Build completed on $(date)"
+
+artifacts:
+  files:
+    - '**/*'
+  base-directory: dist
